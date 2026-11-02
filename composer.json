@@ -4,6 +4,15 @@
         "exface/core": "^1.0",
         "axenox/notifier": "^1.0"
     },
+    "license": [
+        "GPL-3.0+",
+        "proprietary"
+    ],
+    "support": {
+        "source": "https://github.com/axenox/devman",
+        "docs": "https://github.com/axenox/devman/blob/2.x-dev/Docs",
+        "issues": "https://github.com/axenox/devman/issues"
+    },
     "extra": {
         "app": {
             "app_uid": "0x38000000000000000000000000000000",

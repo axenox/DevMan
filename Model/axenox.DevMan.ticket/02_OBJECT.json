@@ -87,9 +87,9 @@
         {
             "_EXPORT_SUMMARY": "Ticket [axenox.DevMan.ticket]",
             "CREATED_ON": "2016-03-23 06:41:24",
-            "MODIFIED_ON": "2026-09-29 13:50:23",
+            "MODIFIED_ON": "2026-11-04 11:18:59",
             "CREATED_BY_USER": "0x31000000000000000000000000000000",
-            "MODIFIED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
             "UID": "0x11e5f0b9cd1f508089840050568905af",
             "READABLE_FLAG": 1,
             "WRITABLE_FLAG": 1,
@@ -105,7 +105,7 @@
             "DEFAULT_EDITOR_UXON": {
                 "widget_type": "Dialog",
                 "maximized": true,
-                "columns_in_grid": 3,
+                "columns_in_grid": 4,
                 "header": {
                     "hide_caption": true,
                     "widgets": [
@@ -130,11 +130,22 @@
                             {
                                 "widget_type": "Tab",
                                 "caption": "Ticket",
-                                "columns_in_grid": 3,
+                                "columns_in_grid": 4,
                                 "widgets": [
                                     {
                                         "attribute_alias": "title",
                                         "width": 3
+                                    },
+                                    {
+                                        "widget_type": "CommentsFeed",
+                                        "object_alias": "axenox.DevMan.ticket_comment",
+                                        "caption": "Comments",
+                                        "filters": [
+                                            {
+                                                "attribute_alias": "ticket",
+                                                "hidden": true
+                                            }
+                                        ]
                                     },
                                     {
                                         "widget_type": "WidgetGroup",
@@ -285,7 +296,6 @@
                                                 ]
                                             },
                                             {
-                                                "/*": "Miri: Can this be deleted?",
                                                 "caption": "Subtickets",
                                                 "widget_type": "DataTable",
                                                 "object_alias": "axenox.DevMan.ticket",
@@ -333,73 +343,6 @@
                                                         "action_alias": "exface.core.ShowObjectEditDialog",
                                                         "bind_to_double_click": true
                                                     }
-                                                ],
-                                                "*/": ""
-                                            },
-                                            {
-                                                "widget_type": "DataTable",
-                                                "object_alias": "axenox.DevMan.ticket_comment",
-                                                "empty_text": "No issues were found while testing this test case.",
-                                                "paginate": false,
-                                                "height": 10,
-                                                "caption": "Comments",
-                                                "filters": [
-                                                    {
-                                                        "attribute_alias": "ticket__id",
-                                                        "required": true,
-                                                        "hidden": true,
-                                                        "value": "=field_ticket_id",
-                                                        "comparator": "=="
-                                                    }
-                                                ],
-                                                "columns": [
-                                                    {
-                                                        "attribute_alias": "created_on",
-                                                        "width_max": "140px"
-                                                    },
-                                                    {
-                                                        "attribute_alias": "created_by_user__FULL_NAME",
-                                                        "width_max": "150px"
-                                                    },
-                                                    {
-                                                        "attribute_alias": "comment_type"
-                                                    },
-                                                    {
-                                                        "attribute_alias": "action_required"
-                                                    },
-                                                    {
-                                                        "attribute_alias": "comment",
-                                                        "width": "max"
-                                                    }
-                                                ],
-                                                "sorters": [
-                                                    {
-                                                        "attribute_alias": "created_on",
-                                                        "direction": "desc"
-                                                    }
-                                                ],
-                                                "buttons": [
-                                                    {
-                                                        "input_widget_id": "field_ticket_id",
-                                                        "action": {
-                                                            "alias": "exface.core.ShowObjectCreateDialog",
-                                                            "prefill_with_input_data": true,
-                                                            "input_mapper": {
-                                                                "from_object_alias": "axenox.DevMan.ticket",
-                                                                "to_object_alias": "axenox.DevMan.ticket_comment",
-                                                                "column_to_column_mappings": [
-                                                                    {
-                                                                        "from": "id",
-                                                                        "to": "ticket"
-                                                                    }
-                                                                ]
-                                                            }
-                                                        }
-                                                    },
-                                                    {
-                                                        "action_alias": "exface.core.ShowObjectEditDialog",
-                                                        "bind_to_double_click": true
-                                                    }
                                                 ]
                                             }
                                         ]
@@ -411,7 +354,22 @@
                                         "widget_type": "InputMarkdown",
                                         "hide_caption": true,
                                         "editor_mode": "wysiwyg",
-                                        "render_mermaid_diagrams": true
+                                        "render_mermaid_diagrams": true,
+                                        "mentions": [
+                                            {
+                                                "caption": "Ticket",
+                                                "tag_prefix": "#",
+                                                "tag_text_regex": ".*",
+                                                "tag_color": "lightblue",
+                                                "autosuggest": {
+                                                    "object_alias": "axenox.DevMan.ticket",
+                                                    "filter_attribute": "LABEL",
+                                                    "max_number_of_rows": 10,
+                                                    "suggestion_attribute": "LABEL",
+                                                    "tag_attribute": "id"
+                                                }
+                                            }
+                                        ]
                                     },
                                     {
                                         "caption": "Attachments",

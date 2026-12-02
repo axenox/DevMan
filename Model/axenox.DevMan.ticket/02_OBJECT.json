@@ -87,9 +87,9 @@
         {
             "_EXPORT_SUMMARY": "Ticket [axenox.DevMan.ticket]",
             "CREATED_ON": "2016-03-23 06:41:24",
-            "MODIFIED_ON": "2026-11-04 11:18:59",
+            "MODIFIED_ON": "2026-11-09 16:24:49",
             "CREATED_BY_USER": "0x31000000000000000000000000000000",
-            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
+            "MODIFIED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
             "UID": "0x11e5f0b9cd1f508089840050568905af",
             "READABLE_FLAG": 1,
             "WRITABLE_FLAG": 1,
@@ -296,19 +296,15 @@
                                                 ]
                                             },
                                             {
-                                                "caption": "Subtickets",
+                                                "caption": "Approvals",
                                                 "widget_type": "DataTable",
-                                                "object_alias": "axenox.DevMan.ticket",
+                                                "object_alias": "axenox.DevMan.approval",
                                                 "hide_header": true,
                                                 "hide_footer": true,
                                                 "paginate": false,
-                                                "lazy_loading_action": {
-                                                    "alias": "exface.core.ReadData",
-                                                    "update_filter_context": false
-                                                },
                                                 "filters": [
                                                     {
-                                                        "attribute_alias": "parent_ticket",
+                                                        "attribute_alias": "ticket",
                                                         "required": true,
                                                         "hidden": true,
                                                         "value": "=field_ticket_id"
@@ -316,25 +312,21 @@
                                                 ],
                                                 "columns": [
                                                     {
-                                                        "attribute_alias": "id"
+                                                        "attribute_alias": "approved_on"
                                                     },
                                                     {
-                                                        "calculation": "=Left(title, 60)"
+                                                        "calculation": "approved_by_resource__LABEL"
                                                     },
                                                     {
-                                                        "attribute_alias": "type__LABEL"
+                                                        "attribute_alias": "description"
                                                     },
                                                     {
-                                                        "attribute_alias": "state"
+                                                        "attribute_alias": "effort"
                                                     }
                                                 ],
                                                 "sorters": [
                                                     {
-                                                        "attribute_alias": "state",
-                                                        "direction": "asc"
-                                                    },
-                                                    {
-                                                        "attribute_alias": "id",
+                                                        "attribute_alias": "approved_on",
                                                         "direction": "desc"
                                                     }
                                                 ],
@@ -360,9 +352,22 @@
                                                 "caption": "Ticket",
                                                 "tag_prefix": "#",
                                                 "tag_text_regex": ".*",
-                                                "tag_color": "lightblue",
+                                                "tag_color": "blue",
                                                 "autosuggest": {
                                                     "object_alias": "axenox.DevMan.ticket",
+                                                    "filter_attribute": "LABEL",
+                                                    "max_number_of_rows": 10,
+                                                    "suggestion_attribute": "LABEL",
+                                                    "tag_attribute": "id"
+                                                }
+                                            },
+                                            {
+                                                "caption": "Test case",
+                                                "tag_prefix": "#TC",
+                                                "tag_text_regex": ".*",
+                                                "tag_color": "green",
+                                                "autosuggest": {
+                                                    "object_alias": "axenox.DevMan.test_case",
                                                     "filter_attribute": "LABEL",
                                                     "max_number_of_rows": 10,
                                                     "suggestion_attribute": "LABEL",

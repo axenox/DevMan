@@ -211,6 +211,18 @@
             "description": "Making a detailed plan for future implementation",
             "bug_flag": 0,
             "incident_flag": 0
+        },
+        {
+            "_EXPORT_SUMMARY": "Vulnerability",
+            "created_on": "2026-10-02 16:24:02",
+            "modified_on": "2026-10-02 16:24:02",
+            "created_by_user": "0x11eea9b81a8c75fca9b8005056be9fa0",
+            "modified_by_user": "0x11eea9b81a8c75fca9b8005056be9fa0",
+            "id": 35,
+            "name": "Vulnerability",
+            "description": "",
+            "bug_flag": 1,
+            "incident_flag": 1
         }
     ],
     "totals_rows": [],

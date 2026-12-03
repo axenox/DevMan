@@ -77,12 +77,12 @@
     ],
     "rows": [
         {
-            "_EXPORT_SUMMARY": "Ticket API [1.0]",
-            "CREATED_ON": "2026-06-16 23:09:32",
-            "MODIFIED_ON": "2026-06-25 09:01:09",
+            "_EXPORT_SUMMARY": "Ticket API [2.1]",
+            "CREATED_ON": "2026-06-25 09:00:13",
+            "MODIFIED_ON": "2026-12-02 17:05:12",
             "CREATED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
             "MODIFIED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
-            "UID": "0x11f1a1daabf3465aa1da002248e6305d",
+            "UID": "0x11f1889c83776b96889c002248e6305d",
             "alias": "tickets",
             "remote_connection": null,
             "app": "0x38000000000000000000000000000000",
@@ -94,13 +94,11 @@
                     "title": "Ticket API",
                     "description": [
                         "// Multiline text delimited by `\n`",
-                        "// TODO Describe your API here. Markdown is supported.",
+                        "API to work with DevMan tickets",
                         "",
-                        "Typical topics:",
-                        "",
-                        "- What is the API doing?",
-                        "- Who is it for?",
-                        "- What happens to duplicate data?"
+                        "- Search tickets (`list`)",
+                        "- Search resources (`resources`)",
+                        "- Update/create tickets (`save`)"
                     ]
                 },
                 "servers": [],
@@ -108,6 +106,10 @@
                     {
                         "name": "Tickets",
                         "description": "Read/write tickets"
+                    },
+                    {
+                        "name": "Master data",
+                        "description": "Read master data required to work with tickets"
                     }
                 ],
                 "paths": {
@@ -136,6 +138,24 @@
                                     "schema": {
                                         "type": "integer",
                                         "example": 0
+                                    }
+                                },
+                                {
+                                    "name": "ids",
+                                    "in": "query",
+                                    "required": false,
+                                    "description": "Comma separated list of ticket IDs",
+                                    "schema": {
+                                        "type": "string"
+                                    }
+                                },
+                                {
+                                    "name": "contents",
+                                    "in": "query",
+                                    "required": false,
+                                    "description": "Keyword to search in title and contents",
+                                    "schema": {
+                                        "type": "string"
                                     }
                                 },
                                 {
@@ -200,9 +220,9 @@
                     "/list_resources": {
                         "get": {
                             "tags": [
-                                "Resources"
+                                "Master data"
                             ],
-                            "description": "// What data is the route going to import",
+                            "description": "Search for resources (assignees)",
                             "parameters": [
                                 {
                                     "name": "limit",
@@ -286,7 +306,7 @@
                     "/save": {
                         "post": {
                             "tags": [
-                                "Import"
+                                "Tickets"
                             ],
                             "description": "Import DevMan tickets via JSON.",
                             "parameters": [],
@@ -324,36 +344,9 @@
                                 "id": {
                                     "type": "integer",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "x-attribute-alias": "id",
                                     "example": 2116
-                                },
-                                "created_on": {
-                                    "type": "string",
-                                    "format": "datetime",
-                                    "nullable": true,
-                                    "example": "2026-06-17 11:12:19",
-                                    "x-attribute-alias": "created_on"
-                                },
-                                "modified_on": {
-                                    "type": "string",
-                                    "format": "datetime",
-                                    "nullable": true,
-                                    "example": "2026-06-17 11:12:19",
-                                    "x-attribute-alias": "modified_on"
-                                },
-                                "created_by_user": {
-                                    "type": "string",
-                                    "nullable": true,
-                                    "example": "0x11f08ce4baed19b88ce4005056be9857",
-                                    "x-foreign-key": "created_by_user_oid",
-                                    "x-attribute-alias": "created_by_user"
-                                },
-                                "modified_by_user": {
-                                    "type": "string",
-                                    "nullable": true,
-                                    "example": "0x11f08ce4baed19b88ce4005056be9857",
-                                    "x-foreign-key": "modified_by_user_oid",
-                                    "x-attribute-alias": "modified_by_user"
                                 },
                                 "title": {
                                     "type": "string",
@@ -366,17 +359,95 @@
                                     "example": "Create a ticket to demonstrate the Web API of the DevMan",
                                     "x-attribute-alias": "description"
                                 },
-                                "parent_ticket": {
-                                    "type": "integer",
-                                    "nullable": true,
-                                    "example": 1024,
-                                    "x-foreign-key": "parent_ticket_id",
-                                    "x-attribute-alias": "parent_ticket"
-                                },
                                 "state": {
-                                    "type": "string",
+                                    "type": "integer",
                                     "example": 10,
                                     "x-attribute-alias": "state"
+                                },
+                                "type": {
+                                    "type": "string",
+                                    "example": "Bug",
+                                    "nullable": true,
+                                    "x-attribute-alias": "type__LABEL",
+                                    "x-lookup": {
+                                        "lookup_object_alias": "axenox.DevMan.ticket_type",
+                                        "lookup_column": "id",
+                                        "if_not_found": "error_on_first",
+                                        "matches": [
+                                            {
+                                                "from": "type",
+                                                "lookup": "LABEL"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "assignee": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "description": "Name of the resource, the ticket is currently assigned to.",
+                                    "example": "Max M.",
+                                    "x-attribute-alias": "assigned_to__LABEL",
+                                    "x-lookup": {
+                                        "lookup_object_alias": "axenox.DevMan.resource",
+                                        "lookup_column": "id",
+                                        "if_not_found": "error_on_first",
+                                        "matches": [
+                                            {
+                                                "from": "assignee",
+                                                "lookup": "name"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "assigned_to": {
+                                    "type": "integer",
+                                    "nullable": true,
+                                    "description": "Relation to the resource, the ticket is currently assigned to.",
+                                    "example": 105,
+                                    "x-foreign-key": "assigned_to",
+                                    "x-attribute-alias": "assigned_to"
+                                },
+                                "assigned_at_pos": {
+                                    "type": "integer",
+                                    "description": "",
+                                    "nullable": true,
+                                    "example": 1,
+                                    "x-attribute-alias": "assigned_at_pos"
+                                },
+                                "priority_avg": {
+                                    "type": "number",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "description": "Average priority across all projects",
+                                    "example": 1,
+                                    "x-attribute-alias": "priority_avg"
+                                },
+                                "value": {
+                                    "type": "number",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "description": "Shows, how valuable the ticket is across all projects. The score shows, for how many projects this ticket has a high priority.",
+                                    "example": 1,
+                                    "x-attribute-alias": "value"
+                                },
+                                "comments": {
+                                    "type": "array",
+                                    "nullable": true,
+                                    "description": "Comments for this ticket",
+                                    "x-relation-alias": "ticket_comment",
+                                    "readOnly": true,
+                                    "items": {
+                                        "$ref": "#/components/schemas/ticket_comment"
+                                    }
+                                },
+                                "project_title_list": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "description": "Active projects",
+                                    "example": "Proj1, Proj2",
+                                    "x-attribute-alias": "project_title_list"
                                 },
                                 "complexity": {
                                     "type": "integer",
@@ -384,55 +455,28 @@
                                     "example": 2,
                                     "x-attribute-alias": "complexity"
                                 },
+                                "parent_ticket": {
+                                    "type": "integer",
+                                    "nullable": true,
+                                    "example": 1024,
+                                    "x-foreign-key": "parent_ticket_id",
+                                    "x-attribute-alias": "parent_ticket"
+                                },
                                 "effort_planned_h": {
                                     "type": "number",
                                     "nullable": true,
-                                    "description": "Initially planned effort",
+                                    "readOnly": true,
+                                    "description": "Initially planned effort - either for this ticket specifically or the total plan for its children",
                                     "example": 8,
                                     "x-attribute-alias": "effort_planned_h"
-                                },
-                                "assigned_to": {
-                                    "type": "integer",
-                                    "nullable": true,
-                                    "description": "Relation to the resource, the ticket is currently assigned to.",
-                                    "example": "Georg B.",
-                                    "x-foreign-key": "assigned_to",
-                                    "x-attribute-alias": "assigned_to"
-                                },
-                                "priority_avg": {
-                                    "type": "number",
-                                    "nullable": true,
-                                    "description": "Average priority across all projects",
-                                    "example": 1,
-                                    "x-attribute-alias": "priority_avg"
-                                },
-                                "project_title_list": {
-                                    "type": "string",
-                                    "nullable": true,
-                                    "description": "Active projects",
-                                    "example": "Proj1, Proj2",
-                                    "x-attribute-alias": "project_title_list"
-                                },
-                                "value": {
-                                    "type": "number",
-                                    "nullable": true,
-                                    "description": "Shows, how valuable the ticket is across all projects. The score shows, for how many projects this ticket has a high priority.",
-                                    "example": 1,
-                                    "x-attribute-alias": "value"
                                 },
                                 "effort_remaining_h": {
                                     "type": "number",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "description": "Remaining effort",
                                     "example": 0,
                                     "x-attribute-alias": "effort_remaining_h"
-                                },
-                                "type": {
-                                    "type": "integer",
-                                    "example": "Bug",
-                                    "nullable": true,
-                                    "x-foreign-key": "ticket_type_id",
-                                    "x-attribute-alias": "type"
                                 },
                                 "effort_plan_estimated_h": {
                                     "type": "number",
@@ -444,6 +488,7 @@
                                 "effort_rem_estimated_h": {
                                     "type": "number",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "description": "Estimated remaining effort",
                                     "example": 0,
                                     "x-attribute-alias": "effort_rem_estimated_h"
@@ -451,6 +496,7 @@
                                 "effort_plan_children_h": {
                                     "type": "number",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "description": "Total planned effort of subtickets",
                                     "example": 48,
                                     "x-attribute-alias": "effort_plan_children_h"
@@ -458,14 +504,10 @@
                                 "effort_rem_children_h": {
                                     "type": "number",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "description": "Total remaining effort of subtickets",
                                     "example": 48,
                                     "x-attribute-alias": "effort_rem_children_h"
-                                },
-                                "subticket_flag": {
-                                    "type": "boolean",
-                                    "example": 0,
-                                    "x-attribute-alias": "subticket_flag"
                                 },
                                 "effort_real_h": {
                                     "type": "number",
@@ -473,26 +515,30 @@
                                     "example": 1,
                                     "x-attribute-alias": "effort_real_h"
                                 },
-                                "milestone_label": {
-                                    "type": "string",
-                                    "nullable": true,
-                                    "example": "18.06.2026 - Produktivsetzung NBR BMDB 18.06.26",
-                                    "x-attribute-alias": "milestone__LABEL"
+                                "subticket_flag": {
+                                    "type": "boolean",
+                                    "example": 0,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "subticket_flag"
                                 },
                                 "done_flag": {
                                     "type": "boolean",
                                     "nullable": true,
+                                    "readOnly": true,
+                                    "description": "Set automatically when ticket reaches an end state",
                                     "example": 0,
                                     "x-attribute-alias": "done_flag"
                                 },
-                                "assigned_at_pos": {
+                                "sprint": {
                                     "type": "integer",
+                                    "description": "Id of the sprint this ticket is assigned to",
                                     "nullable": true,
-                                    "example": 1,
-                                    "x-attribute-alias": "assigned_at_pos"
+                                    "example": 54,
+                                    "x-attribute-alias": "sprint"
                                 },
                                 "sprint_pos": {
                                     "type": "integer",
+                                    "description": "Position of this ticket in the backlog of the sprint it is assigned to",
                                     "nullable": true,
                                     "example": 1,
                                     "x-attribute-alias": "sprint_pos"
@@ -500,6 +546,7 @@
                                 "sprint_label": {
                                     "type": "string",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "example": "OneLink PI5 S6",
                                     "x-attribute-alias": "sprint__LABEL"
                                 },
@@ -512,9 +559,17 @@
                                     "example": "OTHER",
                                     "x-attribute-alias": "origin"
                                 },
+                                "release": {
+                                    "type": "integer",
+                                    "description": "Id of the release this ticket is assigned to",
+                                    "nullable": true,
+                                    "example": 25,
+                                    "x-attribute-alias": "release__LABEL"
+                                },
                                 "release_label": {
                                     "type": "string",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "example": "Power UI 1.31",
                                     "x-attribute-alias": "release__LABEL"
                                 },
@@ -525,17 +580,55 @@
                                     "example": 2,
                                     "x-attribute-alias": "severity"
                                 },
+                                "milestone_label": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "example": "18.06.2026 - Produktivsetzung 18.06.26",
+                                    "x-attribute-alias": "milestone__LABEL"
+                                },
+                                "milestone": {
+                                    "type": "integer",
+                                    "description": "Id of the milestone this ticket is assigned to",
+                                    "nullable": true,
+                                    "example": 21,
+                                    "x-attribute-alias": "milestone"
+                                },
                                 "milestone_at_pos": {
                                     "type": "integer",
                                     "nullable": true,
                                     "example": 1,
                                     "x-attribute-alias": "milestone_at_pos"
                                 },
-                                "test_case_label": {
+                                "created_on": {
+                                    "type": "string",
+                                    "format": "datetime",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "example": "2026-06-17 11:12:19",
+                                    "x-attribute-alias": "created_on"
+                                },
+                                "created_by_user": {
                                     "type": "string",
                                     "nullable": true,
-                                    "example": "3997 Rollentest: Nebenbestimmungen Nachweise",
-                                    "x-attribute-alias": "test_case__LABEL"
+                                    "readOnly": true,
+                                    "example": "0x11f08ce4baed19b88ce4005056be9857",
+                                    "x-attribute-alias": "created_by_user"
+                                },
+                                "modified_on": {
+                                    "type": "string",
+                                    "format": "datetime",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "example": "2026-06-17 11:12:19",
+                                    "x-attribute-alias": "modified_on"
+                                },
+                                "modified_by_user": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "example": "0x11f08ce4baed19b88ce4005056be9857",
+                                    "x-attribute-alias": "modified_by_user"
                                 }
                             },
                             "additionalProperties": false,
@@ -546,6 +639,66 @@
                                 "state"
                             ]
                         },
+                        "ticket_comment": {
+                            "type": "object",
+                            "x-object-alias": "axenox.DevMan.ticket_comment",
+                            "properties": {
+                                "id": {
+                                    "type": "integer",
+                                    "nullable": true,
+                                    "example": "16",
+                                    "x-attribute-alias": "id"
+                                },
+                                "created_on": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "created_on"
+                                },
+                                "modified_on": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "modified_on"
+                                },
+                                "created_by_user": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "example": "Max Mustermann",
+                                    "x-foreign-key": "created_by_user_oid",
+                                    "x-attribute-alias": "created_by_user"
+                                },
+                                "modified_by_user": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "example": "Max Mustermann",
+                                    "x-foreign-key": "modified_by_user_oid",
+                                    "x-attribute-alias": "modified_by_user"
+                                },
+                                "ticket": {
+                                    "type": "integer",
+                                    "example": 1033,
+                                    "description": "Id of the ticket this comment belongs to",
+                                    "x-foreign-key": "ticket_id",
+                                    "x-attribute-alias": "ticket"
+                                },
+                                "comment": {
+                                    "type": "string",
+                                    "description": "The description of the comment or reply.",
+                                    "example": "Markdown **bold** and `code`",
+                                    "x-attribute-alias": "comment"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "ticket",
+                                "comment"
+                            ]
+                        },
                         "resource": {
                             "type": "object",
                             "x-object-alias": "axenox.DevMan.resource",
@@ -553,6 +706,7 @@
                                 "id": {
                                     "type": "integer",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "x-attribute-alias": "id",
                                     "example": 2116
                                 },
@@ -565,8 +719,16 @@
                                 "user": {
                                     "type": "string",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "x-attribute-alias": "user",
                                     "example": "0x11eea89602c1c3dca896005056be9fa0"
+                                },
+                                "username": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "user__USERNAME",
+                                    "example": "aka"
                                 }
                             }
                         }
@@ -580,11 +742,14 @@
                         "key_http_header": "X-API-KEY",
                         "disabled": false
                     }
+                },
+                "validation": {
+                    "verbose": true
                 }
             },
             "local_url": "tickets",
             "flow_direction": "OUT",
-            "version": 1,
+            "version": "2.1",
             "enabled": 1
         }
     ],

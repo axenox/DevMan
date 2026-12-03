@@ -77,12 +77,12 @@
     ],
     "rows": [
         {
-            "_EXPORT_SUMMARY": "Ticket API [2.0]",
-            "CREATED_ON": "2026-06-25 09:00:13",
-            "MODIFIED_ON": "2026-06-26 15:43:35",
+            "_EXPORT_SUMMARY": "Ticket API [3.0]",
+            "CREATED_ON": "2026-12-02 16:49:22",
+            "MODIFIED_ON": "2026-12-02 22:07:23",
             "CREATED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
             "MODIFIED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
-            "UID": "0x11f1889c83776b96889c002248e6305d",
+            "UID": "0x11f1834ef191a538834e002248e6305d",
             "alias": "tickets",
             "remote_connection": null,
             "app": "0x38000000000000000000000000000000",
@@ -94,13 +94,11 @@
                     "title": "Ticket API",
                     "description": [
                         "// Multiline text delimited by `\n`",
-                        "// TODO Describe your API here. Markdown is supported.",
+                        "API to work with DevMan tickets",
                         "",
-                        "Typical topics:",
-                        "",
-                        "- What is the API doing?",
-                        "- Who is it for?",
-                        "- What happens to duplicate data?"
+                        "- Search tickets (`list`)",
+                        "- Search resources (`resources`)",
+                        "- Update/create tickets (`save`)"
                     ]
                 },
                 "servers": [],
@@ -108,6 +106,10 @@
                     {
                         "name": "Tickets",
                         "description": "Read/write tickets"
+                    },
+                    {
+                        "name": "Master data",
+                        "description": "Read master data required to work with tickets"
                     }
                 ],
                 "paths": {
@@ -116,7 +118,7 @@
                             "tags": [
                                 "Tickets"
                             ],
-                            "description": "// What data is the route going to import",
+                            "description": "Search tickets",
                             "parameters": [
                                 {
                                     "name": "limit",
@@ -136,6 +138,24 @@
                                     "schema": {
                                         "type": "integer",
                                         "example": 0
+                                    }
+                                },
+                                {
+                                    "name": "ids",
+                                    "in": "query",
+                                    "required": false,
+                                    "description": "Comma separated list of ticket IDs",
+                                    "schema": {
+                                        "type": "string"
+                                    }
+                                },
+                                {
+                                    "name": "contents",
+                                    "in": "query",
+                                    "required": false,
+                                    "description": "Keyword to search in title and contents",
+                                    "schema": {
+                                        "type": "string"
                                     }
                                 },
                                 {
@@ -197,12 +217,148 @@
                             }
                         }
                     },
+                    "/details": {
+                        "get": {
+                            "tags": [
+                                "Tickets"
+                            ],
+                            "description": "Read selected tickets with more details",
+                            "parameters": [
+                                {
+                                    "name": "ids",
+                                    "in": "query",
+                                    "required": false,
+                                    "description": "Comma separated list of ticket IDs",
+                                    "schema": {
+                                        "type": "string"
+                                    }
+                                }
+                            ],
+                            "responses": {
+                                "200": {
+                                    "description": "Success",
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "objects": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "#/components/schemas/ticket"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "examples": {
+                                                "standard": {
+                                                    "summary": "Response with data"
+                                                },
+                                                "defaultResponse": {
+                                                    "summary": "Response if no data was found",
+                                                    "value": []
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "/create": {
+                        "put": {
+                            "tags": [
+                                "Tickets"
+                            ],
+                            "description": "Import DevMan tickets via JSON.",
+                            "requestBody": {
+                                "required": true,
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "type": "array",
+                                            "x-object-alias": "axenox.DevMan.ticket",
+                                            "items": {
+                                                "type": "object",
+                                                "x-object-alias": "axenox.DevMan.ticket",
+                                                "allOf": [
+                                                    {
+                                                        "$ref": "#/components/schemas/ticket"
+                                                    }
+                                                ],
+                                                "required": [
+                                                    "title",
+                                                    "description",
+                                                    "state"
+                                                ],
+                                                "not": {
+                                                    "required": [
+                                                        "id"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "responses": {
+                                "200": {
+                                    "description": "Ticket was created successfully"
+                                },
+                                "400": {
+                                    "description": "Invalid data"
+                                }
+                            }
+                        }
+                    },
+                    "/update": {
+                        "post": {
+                            "tags": [
+                                "Tickets"
+                            ],
+                            "description": "Update selected properties of a ticket",
+                            "requestBody": {
+                                "required": true,
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "type": "array",
+                                            "x-object-alias": "axenox.DevMan.ticket",
+                                            "items": {
+                                                "type": "object",
+                                                "x-object-alias": "axenox.DevMan.ticket",
+                                                "allOf": [
+                                                    {
+                                                        "$ref": "#/components/schemas/ticket"
+                                                    }
+                                                ],
+                                                "required": [
+                                                    "id"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "responses": {
+                                "200": {
+                                    "description": "Daten wurden erfolgreich importiert"
+                                },
+                                "400": {
+                                    "description": "Die Daten sind fehlerhaft"
+                                }
+                            }
+                        }
+                    },
                     "/list_resources": {
                         "get": {
                             "tags": [
-                                "Resources"
+                                "Master data"
                             ],
-                            "description": "// What data is the route going to import",
+                            "description": "Search for resources (assignees)",
                             "parameters": [
                                 {
                                     "name": "limit",
@@ -282,37 +438,6 @@
                                 }
                             }
                         }
-                    },
-                    "/save": {
-                        "post": {
-                            "tags": [
-                                "Tickets"
-                            ],
-                            "description": "Import DevMan tickets via JSON.",
-                            "parameters": [],
-                            "requestBody": {
-                                "required": true,
-                                "content": {
-                                    "application/json": {
-                                        "schema": {
-                                            "type": "array",
-                                            "x-object-alias": "axenox.DevMan.ticket",
-                                            "items": {
-                                                "$ref": "#/components/schemas/ticket"
-                                            }
-                                        }
-                                    }
-                                }
-                            },
-                            "responses": {
-                                "200": {
-                                    "description": "Daten wurden erfolgreich importiert"
-                                },
-                                "400": {
-                                    "description": "Die Daten sind fehlerhaft"
-                                }
-                            }
-                        }
                     }
                 },
                 "components": {
@@ -323,7 +448,6 @@
                             "properties": {
                                 "id": {
                                     "type": "integer",
-                                    "nullable": true,
                                     "x-attribute-alias": "id",
                                     "example": 2116
                                 },
@@ -344,9 +468,17 @@
                                     "x-attribute-alias": "state"
                                 },
                                 "type": {
+                                    "type": "integer",
+                                    "description": "Id of ticket type",
+                                    "example": 2,
+                                    "nullable": true,
+                                    "x-attribute-alias": "type"
+                                },
+                                "type_name": {
                                     "type": "string",
                                     "example": "Bug",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "x-attribute-alias": "type__LABEL",
                                     "x-lookup": {
                                         "lookup_object_alias": "axenox.DevMan.ticket_type",
@@ -363,6 +495,7 @@
                                 "assignee": {
                                     "type": "string",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "description": "Name of the resource, the ticket is currently assigned to.",
                                     "example": "Max M.",
                                     "x-attribute-alias": "assigned_to__LABEL",
@@ -386,9 +519,17 @@
                                     "x-foreign-key": "assigned_to",
                                     "x-attribute-alias": "assigned_to"
                                 },
+                                "assigned_at_pos": {
+                                    "type": "integer",
+                                    "description": "",
+                                    "nullable": true,
+                                    "example": 1,
+                                    "x-attribute-alias": "assigned_at_pos"
+                                },
                                 "priority_avg": {
                                     "type": "number",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "description": "Average priority across all projects",
                                     "example": 1,
                                     "x-attribute-alias": "priority_avg"
@@ -396,13 +537,25 @@
                                 "value": {
                                     "type": "number",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "description": "Shows, how valuable the ticket is across all projects. The score shows, for how many projects this ticket has a high priority.",
                                     "example": 1,
                                     "x-attribute-alias": "value"
                                 },
+                                "comments": {
+                                    "type": "array",
+                                    "nullable": true,
+                                    "description": "Comments for this ticket",
+                                    "x-relation-alias": "ticket_comment",
+                                    "readOnly": true,
+                                    "items": {
+                                        "$ref": "#/components/schemas/ticket_comment"
+                                    }
+                                },
                                 "project_title_list": {
                                     "type": "string",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "description": "Active projects",
                                     "example": "Proj1, Proj2",
                                     "x-attribute-alias": "project_title_list"
@@ -413,13 +566,6 @@
                                     "example": 2,
                                     "x-attribute-alias": "complexity"
                                 },
-                                "effort_planned_h": {
-                                    "type": "number",
-                                    "nullable": true,
-                                    "description": "Initially planned effort",
-                                    "example": 8,
-                                    "x-attribute-alias": "effort_planned_h"
-                                },
                                 "parent_ticket": {
                                     "type": "integer",
                                     "nullable": true,
@@ -427,9 +573,18 @@
                                     "x-foreign-key": "parent_ticket_id",
                                     "x-attribute-alias": "parent_ticket"
                                 },
+                                "effort_planned_h": {
+                                    "type": "number",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "description": "Initially planned effort - either for this ticket specifically or the total plan for its children",
+                                    "example": 8,
+                                    "x-attribute-alias": "effort_planned_h"
+                                },
                                 "effort_remaining_h": {
                                     "type": "number",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "description": "Remaining effort",
                                     "example": 0,
                                     "x-attribute-alias": "effort_remaining_h"
@@ -444,6 +599,7 @@
                                 "effort_rem_estimated_h": {
                                     "type": "number",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "description": "Estimated remaining effort",
                                     "example": 0,
                                     "x-attribute-alias": "effort_rem_estimated_h"
@@ -451,6 +607,7 @@
                                 "effort_plan_children_h": {
                                     "type": "number",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "description": "Total planned effort of subtickets",
                                     "example": 48,
                                     "x-attribute-alias": "effort_plan_children_h"
@@ -458,14 +615,10 @@
                                 "effort_rem_children_h": {
                                     "type": "number",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "description": "Total remaining effort of subtickets",
                                     "example": 48,
                                     "x-attribute-alias": "effort_rem_children_h"
-                                },
-                                "subticket_flag": {
-                                    "type": "boolean",
-                                    "example": 0,
-                                    "x-attribute-alias": "subticket_flag"
                                 },
                                 "effort_real_h": {
                                     "type": "number",
@@ -473,26 +626,30 @@
                                     "example": 1,
                                     "x-attribute-alias": "effort_real_h"
                                 },
-                                "milestone_label": {
-                                    "type": "string",
-                                    "nullable": true,
-                                    "example": "18.06.2026 - Produktivsetzung NBR BMDB 18.06.26",
-                                    "x-attribute-alias": "milestone__LABEL"
+                                "subticket_flag": {
+                                    "type": "boolean",
+                                    "example": 0,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "subticket_flag"
                                 },
                                 "done_flag": {
                                     "type": "boolean",
                                     "nullable": true,
+                                    "readOnly": true,
+                                    "description": "Set automatically when ticket reaches an end state",
                                     "example": 0,
                                     "x-attribute-alias": "done_flag"
                                 },
-                                "assigned_at_pos": {
+                                "sprint": {
                                     "type": "integer",
+                                    "description": "Id of the sprint this ticket is assigned to",
                                     "nullable": true,
-                                    "example": 1,
-                                    "x-attribute-alias": "assigned_at_pos"
+                                    "example": 54,
+                                    "x-attribute-alias": "sprint"
                                 },
                                 "sprint_pos": {
                                     "type": "integer",
+                                    "description": "Position of this ticket in the backlog of the sprint it is assigned to",
                                     "nullable": true,
                                     "example": 1,
                                     "x-attribute-alias": "sprint_pos"
@@ -500,6 +657,7 @@
                                 "sprint_label": {
                                     "type": "string",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "example": "OneLink PI5 S6",
                                     "x-attribute-alias": "sprint__LABEL"
                                 },
@@ -512,9 +670,17 @@
                                     "example": "OTHER",
                                     "x-attribute-alias": "origin"
                                 },
+                                "release": {
+                                    "type": "integer",
+                                    "description": "Id of the release this ticket is assigned to",
+                                    "nullable": true,
+                                    "example": 25,
+                                    "x-attribute-alias": "release__LABEL"
+                                },
                                 "release_label": {
                                     "type": "string",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "example": "Power UI 1.31",
                                     "x-attribute-alias": "release__LABEL"
                                 },
@@ -525,28 +691,38 @@
                                     "example": 2,
                                     "x-attribute-alias": "severity"
                                 },
+                                "milestone_label": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "example": "18.06.2026 - Produktivsetzung 18.06.26",
+                                    "x-attribute-alias": "milestone__LABEL"
+                                },
+                                "milestone": {
+                                    "type": "integer",
+                                    "description": "Id of the milestone this ticket is assigned to",
+                                    "nullable": true,
+                                    "example": 21,
+                                    "x-attribute-alias": "milestone"
+                                },
                                 "milestone_at_pos": {
                                     "type": "integer",
                                     "nullable": true,
                                     "example": 1,
                                     "x-attribute-alias": "milestone_at_pos"
                                 },
-                                "test_case_label": {
-                                    "type": "string",
-                                    "nullable": true,
-                                    "example": "3997 Rollentest: Nebenbestimmungen Nachweise",
-                                    "x-attribute-alias": "test_case__LABEL"
-                                },
                                 "created_on": {
                                     "type": "string",
                                     "format": "datetime",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "example": "2026-06-17 11:12:19",
                                     "x-attribute-alias": "created_on"
                                 },
                                 "created_by_user": {
                                     "type": "string",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "example": "0x11f08ce4baed19b88ce4005056be9857",
                                     "x-attribute-alias": "created_by_user"
                                 },
@@ -554,22 +730,79 @@
                                     "type": "string",
                                     "format": "datetime",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "example": "2026-06-17 11:12:19",
                                     "x-attribute-alias": "modified_on"
                                 },
                                 "modified_by_user": {
                                     "type": "string",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "example": "0x11f08ce4baed19b88ce4005056be9857",
                                     "x-attribute-alias": "modified_by_user"
                                 }
                             },
+                            "additionalProperties": false
+                        },
+                        "ticket_comment": {
+                            "type": "object",
+                            "x-object-alias": "axenox.DevMan.ticket_comment",
+                            "properties": {
+                                "id": {
+                                    "type": "integer",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "example": "16",
+                                    "x-attribute-alias": "id"
+                                },
+                                "created_on": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "created_on"
+                                },
+                                "modified_on": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "modified_on"
+                                },
+                                "created_by_user": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "example": "Max Mustermann",
+                                    "x-foreign-key": "created_by_user_oid",
+                                    "x-attribute-alias": "created_by_user"
+                                },
+                                "modified_by_user": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "example": "Max Mustermann",
+                                    "x-foreign-key": "modified_by_user_oid",
+                                    "x-attribute-alias": "modified_by_user"
+                                },
+                                "ticket": {
+                                    "type": "integer",
+                                    "example": 1033,
+                                    "description": "Id of the ticket this comment belongs to",
+                                    "x-foreign-key": "ticket_id",
+                                    "x-attribute-alias": "ticket"
+                                },
+                                "comment": {
+                                    "type": "string",
+                                    "description": "The description of the comment or reply.",
+                                    "example": "Markdown **bold** and `code`",
+                                    "x-attribute-alias": "comment"
+                                }
+                            },
                             "additionalProperties": false,
                             "required": [
-                                "id",
-                                "title",
-                                "description",
-                                "state"
+                                "ticket",
+                                "comment"
                             ]
                         },
                         "resource": {
@@ -579,6 +812,7 @@
                                 "id": {
                                     "type": "integer",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "x-attribute-alias": "id",
                                     "example": 2116
                                 },
@@ -591,10 +825,54 @@
                                 "user": {
                                     "type": "string",
                                     "nullable": true,
+                                    "readOnly": true,
                                     "x-attribute-alias": "user",
                                     "example": "0x11eea89602c1c3dca896005056be9fa0"
+                                },
+                                "username": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "user__USERNAME",
+                                    "example": "aka"
                                 }
                             }
+                        },
+                        "ticket_type": {
+                            "type": "object",
+                            "x-object-alias": "axenox.DevMan.ticket_type",
+                            "additionalProperties": false,
+                            "properties": {
+                                "name": {
+                                    "type": "string",
+                                    "example": "Vulnerability",
+                                    "x-attribute-alias": "name"
+                                },
+                                "description": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "example": "Explanation and purpose",
+                                    "x-attribute-alias": "description"
+                                },
+                                "bug_flag": {
+                                    "type": "boolean",
+                                    "nullable": true,
+                                    "example": "1",
+                                    "x-attribute-alias": "bug_flag"
+                                },
+                                "incident_flag": {
+                                    "type": "boolean",
+                                    "nullable": true,
+                                    "example": "1",
+                                    "x-attribute-alias": "incident_flag"
+                                }
+                            },
+                            "required": [
+                                "name",
+                                "description",
+                                "bug_flag",
+                                "incident_flag"
+                            ]
                         }
                     }
                 }
@@ -613,8 +891,8 @@
             },
             "local_url": "tickets",
             "flow_direction": "OUT",
-            "version": 2,
-            "enabled": 1
+            "version": "3.0",
+            "enabled": 0
         }
     ],
     "totals_rows": [],

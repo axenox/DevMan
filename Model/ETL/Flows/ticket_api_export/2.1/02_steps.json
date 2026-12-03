@@ -79,7 +79,7 @@
         {
             "_EXPORT_SUMMARY": "Tickets > JSON",
             "CREATED_ON": "2026-06-16 23:11:51",
-            "MODIFIED_ON": "2026-06-17 11:50:19",
+            "MODIFIED_ON": "2026-11-26 17:25:52",
             "CREATED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
             "MODIFIED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
             "UID": "0x11f18044fec97ee48044002248e6305d",
@@ -98,9 +98,35 @@
                         "operator": "AND",
                         "conditions": [
                             {
+                                "expression": "id",
+                                "comparator": "[",
+                                "value": "[#~parameter:ids#]",
+                                "ignore_empty_values": true
+                            },
+                            {
                                 "expression": "assigned_to__name",
                                 "comparator": "==",
-                                "value": "[#~parameter:assigned_to#]"
+                                "value": "[#~parameter:assigned_to#]",
+                                "ignore_empty_values": true
+                            }
+                        ],
+                        "nested_groups": [
+                            {
+                                "operator": "OR",
+                                "conditions": [
+                                    {
+                                        "expression": "title",
+                                        "comparator": "=",
+                                        "value": "[#~parameter:contents#]",
+                                        "ignore_empty_values": true
+                                    },
+                                    {
+                                        "expression": "description",
+                                        "comparator": "=",
+                                        "value": "[#~parameter:contents#]",
+                                        "ignore_empty_values": true
+                                    }
+                                ]
                             }
                         ]
                     }

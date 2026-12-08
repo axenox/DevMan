@@ -79,9 +79,9 @@
         {
             "_EXPORT_SUMMARY": "Tickets > JSON",
             "CREATED_ON": "2026-06-16 23:11:51",
-            "MODIFIED_ON": "2026-11-26 17:25:52",
+            "MODIFIED_ON": "2026-12-08 08:13:41",
             "CREATED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
-            "MODIFIED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
             "UID": "0x11f18044fec97ee48044002248e6305d",
             "to_object": "0x11eeae4695964d78ae46025041000001",
             "stop_flow_on_error": 1,
@@ -90,10 +90,18 @@
             "from_object": "0x11e5f0b9cd1f508089840050568905af",
             "type": "E",
             "etl_config_uxon": {
+                "schema_name": "ticket",
                 "row_limit": "[#~parameter:limit#]",
                 "row_offset": "[#~parameter:offset#]",
                 "base_data_sheet": {
                     "object_alias": "axenox.DevMan.ticket",
+                    "rows_limit": 100,
+                    "sorters": [
+                        {
+                            "attribute_alias": "id",
+                            "direction": "ASC"
+                        }
+                    ],
                     "filters": {
                         "operator": "AND",
                         "conditions": [
@@ -107,6 +115,48 @@
                                 "expression": "assigned_to__name",
                                 "comparator": "==",
                                 "value": "[#~parameter:assigned_to#]",
+                                "ignore_empty_values": true
+                            },
+                            {
+                                "expression": "state",
+                                "comparator": "==",
+                                "value": "[#~parameter:state#]",
+                                "ignore_empty_values": true
+                            },
+                            {
+                                "expression": "type",
+                                "comparator": "==",
+                                "value": "[#~parameter:type#]",
+                                "ignore_empty_values": true
+                            },
+                            {
+                                "expression": "sprint",
+                                "comparator": "==",
+                                "value": "[#~parameter:sprint#]",
+                                "ignore_empty_values": true
+                            },
+                            {
+                                "expression": "release",
+                                "comparator": "==",
+                                "value": "[#~parameter:release#]",
+                                "ignore_empty_values": true
+                            },
+                            {
+                                "expression": "milestone",
+                                "comparator": "==",
+                                "value": "[#~parameter:milestone#]",
+                                "ignore_empty_values": true
+                            },
+                            {
+                                "expression": "project_tickets__project",
+                                "comparator": "==",
+                                "value": "[#~parameter:project#]",
+                                "ignore_empty_values": true
+                            },
+                            {
+                                "expression": "ticket_tags__tag",
+                                "comparator": "==",
+                                "value": "[#~parameter:tag#]",
                                 "ignore_empty_values": true
                             }
                         ],

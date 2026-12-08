@@ -37,33 +37,113 @@
     "rows": [
         {
             "CREATED_ON": "2026-12-02 16:49:22",
-            "MODIFIED_ON": "2026-12-02 16:49:22",
+            "MODIFIED_ON": "2026-12-07 21:20:59",
             "CREATED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
-            "MODIFIED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
             "UID": "0x11f1a485f19202d0a485002248e6305d",
             "flow": "0x11f18c1de3d835c68c1d002248e6305d",
             "webservice": "0x11f1834ef191a538834e002248e6305d",
-            "route": "list"
+            "route": "tickets/list"
         },
         {
             "CREATED_ON": "2026-12-02 16:49:22",
-            "MODIFIED_ON": "2026-12-02 16:59:27",
+            "MODIFIED_ON": "2026-12-07 21:20:59",
             "CREATED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
-            "MODIFIED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
             "UID": "0x11f1af60f1922454af60002248e6305d",
             "flow": "0x11f1aea2b01ed58eaea2002248e6305d",
             "webservice": "0x11f1834ef191a538834e002248e6305d",
-            "route": "update"
+            "route": "tickets/update"
         },
         {
             "CREATED_ON": "2026-12-02 16:49:22",
-            "MODIFIED_ON": "2026-12-02 16:49:22",
+            "MODIFIED_ON": "2026-12-07 21:20:59",
             "CREATED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
-            "MODIFIED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
             "UID": "0x11f1b69bf1924592b69b002248e6305d",
             "flow": "0x11f182606a8859d28260002248e6305d",
             "webservice": "0x11f1834ef191a538834e002248e6305d",
-            "route": "list_resources"
+            "route": "resources/list"
+        },
+        {
+            "CREATED_ON": "2026-12-03 21:29:30",
+            "MODIFIED_ON": "2026-12-07 21:20:59",
+            "CREATED_BY_USER": "0x31000000000000000000000000000000",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
+            "UID": "0x11f199893e1b32989989025041000001",
+            "flow": "0x11f1a92b33371d56a92b025041000001",
+            "webservice": "0x11f1834ef191a538834e002248e6305d",
+            "route": "tickets/create"
+        },
+        {
+            "CREATED_ON": "2026-12-04 08:00:25",
+            "MODIFIED_ON": "2026-12-07 21:20:59",
+            "CREATED_BY_USER": "0x31000000000000000000000000000000",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
+            "UID": "0x11f1908b617be23e908bc84bd653ed63",
+            "flow": "0x11f1aeee7ebe55beaeeec84bd653ed63",
+            "webservice": "0x11f1834ef191a538834e002248e6305d",
+            "route": "ticket_types/list"
+        },
+        {
+            "CREATED_ON": "2026-12-04 10:50:23",
+            "MODIFIED_ON": "2026-12-07 21:20:59",
+            "CREATED_BY_USER": "0x31000000000000000000000000000000",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
+            "UID": "0x11f18a65202935308a65c84bd653ed63",
+            "flow": "0x11f197cf430b5dbe97cfc84bd653ed63",
+            "webservice": "0x11f1834ef191a538834e002248e6305d",
+            "route": "milestones/list"
+        },
+        {
+            "CREATED_ON": "2026-12-04 10:50:23",
+            "MODIFIED_ON": "2026-12-07 21:20:59",
+            "CREATED_BY_USER": "0x31000000000000000000000000000000",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
+            "UID": "0x11f1a8c520291ba4a8c5c84bd653ed63",
+            "flow": "0x11f1b488430b5166b488c84bd653ed63",
+            "webservice": "0x11f1834ef191a538834e002248e6305d",
+            "route": "releases/list"
+        },
+        {
+            "CREATED_ON": "2026-12-04 10:50:23",
+            "MODIFIED_ON": "2026-12-07 21:20:59",
+            "CREATED_BY_USER": "0x31000000000000000000000000000000",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
+            "UID": "0x11f1bdca2028f0cabdcac84bd653ed63",
+            "flow": "0x11f182fe430b30c882fec84bd653ed63",
+            "webservice": "0x11f1834ef191a538834e002248e6305d",
+            "route": "sprints/list"
+        },
+        {
+            "CREATED_ON": "2026-12-07 10:00:53",
+            "MODIFIED_ON": "2026-12-07 21:20:59",
+            "CREATED_BY_USER": "0x31000000000000000000000000000000",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
+            "UID": "0x11f19cd4b50d636e9cd4025041000001",
+            "flow": "0x11f1ab6e7edd628aab6e025041000001",
+            "webservice": "0x11f1834ef191a538834e002248e6305d",
+            "route": "projects/list"
+        },
+        {
+            "CREATED_ON": "2026-12-07 15:19:43",
+            "MODIFIED_ON": "2026-12-07 21:20:59",
+            "CREATED_BY_USER": "0x31000000000000000000000000000000",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
+            "UID": "0x11f1ab3d3f49b1c8ab3d025041000001",
+            "flow": "0x11f1b2d10b631160b2d1025041000001",
+            "webservice": "0x11f1834ef191a538834e002248e6305d",
+            "route": "tickets/comment"
+        },
+        {
+            "CREATED_ON": "2026-12-07 15:37:40",
+            "MODIFIED_ON": "2026-12-07 21:20:59",
+            "CREATED_BY_USER": "0x31000000000000000000000000000000",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
+            "UID": "0x11f19cb9c145cd409cb9025041000001",
+            "flow": "0x11f1bd22b56bedd8bd22025041000001",
+            "webservice": "0x11f1834ef191a538834e002248e6305d",
+            "route": "tickets/details"
         }
     ],
     "totals_rows": [],

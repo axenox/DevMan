@@ -79,9 +79,9 @@
         {
             "_EXPORT_SUMMARY": "Ticket API [3.0]",
             "CREATED_ON": "2026-12-02 16:49:22",
-            "MODIFIED_ON": "2026-12-02 22:07:23",
+            "MODIFIED_ON": "2026-12-08 08:04:59",
             "CREATED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
-            "MODIFIED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
             "UID": "0x11f1834ef191a538834e002248e6305d",
             "alias": "tickets",
             "remote_connection": null,
@@ -94,11 +94,49 @@
                     "title": "Ticket API",
                     "description": [
                         "// Multiline text delimited by `\n`",
-                        "API to work with DevMan tickets",
+                        "API to work with DevMan tickets.",
                         "",
-                        "- Search tickets (`list`)",
-                        "- Search resources (`resources`)",
-                        "- Update/create tickets (`save`)"
+                        "- Search and filter tickets: GET /tickets/list (flat, paginated ticket array)",
+                        "- Read full details for known tickets: GET /tickets/details (mandatory ids, maximum 20 IDs)",
+                        "- Create tickets with optional comments, projects and tags: PUT /tickets/create",
+                        "- Update tickets and selected subsheets: POST /tickets/update",
+                        "- Append one comment without replacing comments: PUT /tickets/comment",
+                        "",
+                        "## List and details",
+                        "GET /tickets/list returns a plain JSON array of tickets without nested collections or pagination metadata. All list routes share optional limit (1–1000, default 100) and offset (minimum 0, default 0) parameters. Filters are combined with AND; contents searches title OR description using a case-insensitive substring. assigned_to matches the resource name exactly; the other reference filters use IDs. Use returned ticket IDs with GET /tickets/details. GET /tickets/details returns all documented ticket fields plus comments, projects and tags arrays. It accepts 1–20 comma-separated positive integer IDs, without spaces. It has no search or pagination parameters. Results are ordered by ticket ID, not request order; duplicate IDs do not duplicate tickets. Only authorized matching tickets are returned. Both routes return [] when no tickets match. Empty child collections are [].",
+                        "",
+                        "## Nested collections on create/update",
+                        "PUT /tickets/create and POST /tickets/update accept comments, projects and tags on each ticket, using the shared ticket_details schema. Each collection is optional and handled independently. On update, omission leaves that collection unchanged. A supplied array replaces the complete collection: omitted children are deleted; [] clears it. Null is invalid. Send the complete desired contents of every supplied collection, not just additions. On create, omitted or empty collections create no children.",
+                        "",
+                        "For updates, use the child id from /tickets/details to retain/update an existing child of the same ticket; omit id for a new child. Do not use another ticket's child ID. When creating a ticket, omit child IDs. Parent ticket IDs are supplied automatically from the enclosing ticket; do not send ticket inside child records. Audit fields and display labels remain read-only and cannot be used to restore historical authors or timestamps. New children receive the current platform author and timestamps.",
+                        "",
+                        "| Collection | Required fields per child | Optional writable fields |",
+                        "| --- | --- | --- |",
+                        "| projects | project, priority | id on update, comment, position |",
+                        "| tags | tag | id on update |",
+                        "| comments | comment, comment_type, action_required | id on update |",
+                        "",
+                        "Project and tag IDs reference existing master records; no project or tag master data is created. Do not repeat a project or tag in its assignment collection. Comment type and action required are enum codes documented in ticket_comment. Use PUT /tickets/comment for append-only comments instead of sending a partial comments replacement. A ticket and all its submitted children share their write transaction. The update flow retains per-ticket error handling; a batch can partly succeed. Replacement requires the caller to be authorized for the affected records.",
+                        "",
+                        "## Finding reference IDs",
+                        "Use IDs returned by the lookup routes in ticket create/update payloads:",
+                        "",
+                        "| Ticket field | Lookup route | Returned field |",
+                        "| --- | --- | --- |",
+                        "| type | GET /ticket_types/list | id |",
+                        "| assigned_to | GET /resources/list | id |",
+                        "| parent_ticket | GET /tickets/list | id |",
+                        "| sprint | GET /sprints/list | id |",
+                        "| release | GET /releases/list | id |",
+                        "| milestone | GET /milestones/list | id |",
+                        "| projects[].project | GET /projects/list | id |",
+                        "| tags[].tag | GET /tickets/details of a ticket already using the tag | tags[].tag |",
+                        "",
+                        "For parent tickets, use contents on /tickets/list to search titles and descriptions. State and severity are enumeration values, not object IDs; see the ticket property documentation.",
+                        "",
+                        "The sprint, release, milestone and project master data routes return plain JSON arrays containing only authorized records, ordered by ID. They include all statuses; inspect status/state/closed_flag/active_flag before selecting. Use name for a case-insensitive substring search in the display label. Pagination defaults to 100 records and offset 0, with a maximum limit of 1000. Increase offset by limit until a page contains fewer records than the requested limit. An offset beyond the end returns []. Offset paging is not a snapshot; concurrent changes can shift records.",
+                        "",
+                        "GET /projects/list lists project IDs, titles, display labels, states and active flags. It is read-only; use its IDs in projects[].project on ticket create/update to assign tickets to existing projects. This does not create or update project master data."
                     ]
                 },
                 "servers": [],
@@ -109,51 +147,45 @@
                     },
                     {
                         "name": "Master data",
-                        "description": "Read master data required to work with tickets"
+                        "description": "Find IDs and labels for ticket references and projects"
                     }
                 ],
                 "paths": {
-                    "/list": {
+                    "/tickets/list": {
                         "get": {
                             "tags": [
                                 "Tickets"
                             ],
-                            "description": "Search tickets",
+                            "summary": "List or search tickets: IDs, titles, states and assignees",
+                            "description": [
+                                "// Multiline text delimited by `\n`",
+                                "List or search tickets with IDs, titles, descriptions, states, types and assignees.",
+                                "",
+                                "Returns a flat JSON array ordered by ticket ID, without comments, projects or tags subsheets. Pagination defaults to limit 100 and offset 0; maximum limit is 1000. Optional filters are combined with AND. contents searches title OR description. The assigned_to query parameter is an exact resource-name filter (unlike the assigned_to ID in ticket payloads). project and tag match ticket assignments, including inactive projects. Use /tickets/details with returned IDs to load nested collections. No total count or pagination envelope is returned; [] means no matches or offset beyond the end."
+                            ],
                             "parameters": [
                                 {
-                                    "name": "limit",
-                                    "in": "query",
-                                    "description": "Limit the maximum number of rows to be included in one response",
-                                    "required": false,
-                                    "schema": {
-                                        "type": "integer",
-                                        "example": 100
-                                    }
+                                    "$ref": "#/components/parameters/master_limit"
                                 },
                                 {
-                                    "name": "offset",
-                                    "in": "query",
-                                    "description": "Skip this number of rows when reading",
-                                    "required": false,
-                                    "schema": {
-                                        "type": "integer",
-                                        "example": 0
-                                    }
+                                    "$ref": "#/components/parameters/master_offset"
                                 },
                                 {
                                     "name": "ids",
                                     "in": "query",
                                     "required": false,
-                                    "description": "Comma separated list of ticket IDs",
+                                    "description": "Optional comma-separated positive integer ticket IDs, without spaces.",
                                     "schema": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "pattern": "^[1-9][0-9]*(,[1-9][0-9]*)*$"
                                     }
                                 },
                                 {
                                     "name": "contents",
                                     "in": "query",
                                     "required": false,
-                                    "description": "Keyword to search in title and contents",
+                                    "description": "Case-insensitive substring search in ticket title or description.",
                                     "schema": {
                                         "type": "string"
                                     }
@@ -162,118 +194,183 @@
                                     "name": "assigned_to",
                                     "in": "query",
                                     "required": false,
-                                    "description": "Show only tickets assigned to the resource with this name",
+                                    "description": "Exact resource-name match, not a resource ID.",
                                     "schema": {
                                         "type": "string"
                                     }
-                                }
-                            ],
-                            "responses": {
-                                "200": {
-                                    "description": "Success",
-                                    "content": {
-                                        "application/json": {
-                                            "schema": {
-                                                "type": "array",
-                                                "items": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "objects": {
-                                                            "type": "array",
-                                                            "items": {
-                                                                "$ref": "#/components/schemas/ticket"
-                                                            }
-                                                        },
-                                                        "page_limit": {
-                                                            "type": "integer",
-                                                            "nullable": true,
-                                                            "x-placeholder": "[#~parameter:limit#]",
-                                                            "description": "The requested max. number of rows"
-                                                        },
-                                                        "page_offset": {
-                                                            "type": "integer",
-                                                            "nullable": true,
-                                                            "x-placeholder": "[#~parameter:offset#]",
-                                                            "description": "Number of rows skipped when reading"
-                                                        }
-                                                    }
-                                                }
-                                            },
-                                            "examples": {
-                                                "standard": {
-                                                    "summary": "Response with data"
-                                                },
-                                                "defaultResponse": {
-                                                    "summary": "Response if no data was found",
-                                                    "value": {
-                                                        "page_limit": null,
-                                                        "page_offset": null
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "/details": {
-                        "get": {
-                            "tags": [
-                                "Tickets"
-                            ],
-                            "description": "Read selected tickets with more details",
-                            "parameters": [
+                                },
                                 {
-                                    "name": "ids",
+                                    "name": "state",
                                     "in": "query",
                                     "required": false,
-                                    "description": "Comma separated list of ticket IDs",
+                                    "description": "Exact ticket state code. See ticket.state for available values.",
                                     "schema": {
-                                        "type": "string"
+                                        "type": "integer"
+                                    }
+                                },
+                                {
+                                    "name": "type",
+                                    "in": "query",
+                                    "required": false,
+                                    "description": "Ticket type ID from /ticket_types/list.",
+                                    "schema": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                {
+                                    "name": "sprint",
+                                    "in": "query",
+                                    "required": false,
+                                    "description": "Sprint ID from /sprints/list.",
+                                    "schema": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                {
+                                    "name": "release",
+                                    "in": "query",
+                                    "required": false,
+                                    "description": "Release ID from /releases/list.",
+                                    "schema": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                {
+                                    "name": "milestone",
+                                    "in": "query",
+                                    "required": false,
+                                    "description": "Milestone ID from /milestones/list.",
+                                    "schema": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                {
+                                    "name": "project",
+                                    "in": "query",
+                                    "required": false,
+                                    "description": "Project ID from /projects/list; matches tickets assigned to that project.",
+                                    "schema": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                {
+                                    "name": "tag",
+                                    "in": "query",
+                                    "required": false,
+                                    "description": "Tag ID from the tags collection in /tickets/details; matches tickets assigned that tag.",
+                                    "schema": {
+                                        "type": "integer",
+                                        "minimum": 1
                                     }
                                 }
                             ],
                             "responses": {
                                 "200": {
-                                    "description": "Success",
+                                    "description": "Flat ticket array",
                                     "content": {
                                         "application/json": {
                                             "schema": {
                                                 "type": "array",
                                                 "items": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "objects": {
-                                                            "type": "array",
-                                                            "items": {
-                                                                "$ref": "#/components/schemas/ticket"
-                                                            }
-                                                        }
-                                                    }
+                                                    "$ref": "#/components/schemas/ticket"
                                                 }
                                             },
                                             "examples": {
-                                                "standard": {
-                                                    "summary": "Response with data"
-                                                },
                                                 "defaultResponse": {
-                                                    "summary": "Response if no data was found",
+                                                    "summary": "No tickets found",
                                                     "value": []
                                                 }
                                             }
                                         }
                                     }
+                                },
+                                "400": {
+                                    "description": "Invalid query parameters"
                                 }
                             }
                         }
                     },
-                    "/create": {
+                    "/tickets/details": {
+                        "get": {
+                            "tags": [
+                                "Tickets"
+                            ],
+                            "summary": "Read ticket details with comments, projects and tags",
+                            "description": [
+                                "// Multiline text delimited by `\n`",
+                                "Read full ticket fields, including title, description, state and assignee, plus comments, project assignments and tag assignments for known ticket IDs.",
+                                "",
+                                "Supply 1–20 positive integer ticket IDs as a comma-separated string without spaces. Missing, empty, malformed or oversized ids is invalid. Returns all documented ticket fields and comments, projects and tags subsheets as plain child arrays. Projects include assignment priority, position and comment as well as project labels and state; tags include assignment IDs and tag names. No nested collection is truncated by the parent row limit. Only authorized matching tickets are returned, ordered by ticket ID. Unknown or inaccessible tickets are omitted; no matches returns []. There is no search or pagination on this route. This GET operation does not modify data. The same ticket_details schema is used by create/update, where supplied child arrays replace their corresponding collections. Use child id values to retain/update existing children of the same ticket."
+                            ],
+                            "parameters": [
+                                {
+                                    "name": "ids",
+                                    "in": "query",
+                                    "required": true,
+                                    "allowEmptyValue": false,
+                                    "description": "Mandatory comma-separated positive integer ticket IDs: 1–20 IDs, no spaces. Duplicate IDs do not duplicate results.",
+                                    "schema": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "pattern": "^[1-9][0-9]*(,[1-9][0-9]*){0,19}$"
+                                    }
+                                }
+                            ],
+                            "responses": {
+                                "200": {
+                                    "description": "Detailed tickets with comments, project assignments and tag assignments",
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "x-object-alias": "axenox.DevMan.ticket",
+                                                    "allOf": [
+                                                        {
+                                                            "$ref": "#/components/schemas/ticket_details"
+                                                        }
+                                                    ],
+                                                    "required": [
+                                                        "id",
+                                                        "comments",
+                                                        "projects",
+                                                        "tags"
+                                                    ]
+                                                }
+                                            },
+                                            "examples": {
+                                                "defaultResponse": {
+                                                    "summary": "No matching tickets",
+                                                    "value": []
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "400": {
+                                    "description": "Missing or invalid ids; supply 1–20 comma-separated positive integer IDs without spaces"
+                                }
+                            }
+                        }
+                    },
+                    "/tickets/create": {
                         "put": {
                             "tags": [
                                 "Tickets"
                             ],
-                            "description": "Import DevMan tickets via JSON.",
+                            "summary": "Create tickets with titles, descriptions and optional assignments",
+                            "description": [
+                                "// Multiline text delimited by `\n`",
+                                "Create tickets with title and description, optional state, type and assignee, and optional comments, projects and tags.",
+                                "",
+                                "Create DevMan tickets from a JSON array using ticket_details. Each ticket may include comments, projects and tags. Omit a collection or send [] to create without those children; null is invalid. Each comment requires comment, comment_type and action_required; each project assignment requires project and priority; each tag assignment requires tag. Parent ticket, child IDs and audit fields are set by the platform. Omit child IDs on create. Projects and tags refer to existing master data. A ticket and all submitted subsheets share their write transaction."
+                            ],
                             "requestBody": {
                                 "required": true,
                                 "content": {
@@ -286,13 +383,12 @@
                                                 "x-object-alias": "axenox.DevMan.ticket",
                                                 "allOf": [
                                                     {
-                                                        "$ref": "#/components/schemas/ticket"
+                                                        "$ref": "#/components/schemas/ticket_details"
                                                     }
                                                 ],
                                                 "required": [
                                                     "title",
-                                                    "description",
-                                                    "state"
+                                                    "description"
                                                 ],
                                                 "not": {
                                                     "required": [
@@ -314,12 +410,18 @@
                             }
                         }
                     },
-                    "/update": {
+                    "/tickets/update": {
                         "post": {
                             "tags": [
                                 "Tickets"
                             ],
-                            "description": "Update selected properties of a ticket",
+                            "summary": "Update ticket fields, comments, projects and tags by ID",
+                            "description": [
+                                "// Multiline text delimited by `\n`",
+                                "Update tickets by ID: change titles, descriptions, states, types and assignees, and optionally replace comments, project assignments or tag assignments.",
+                                "",
+                                "Update selected properties of existing tickets identified by id, using ticket_details. comments, projects and tags are all writable, optional and independent. Omission leaves the corresponding collection unchanged. A supplied array replaces that complete collection; omitted children are deleted. [] clears that collection; null is invalid. Send complete desired collections, not just additions. Use a child id from /tickets/details to retain/update an existing child belonging to this ticket; omit id for a new child. Each comment requires comment, comment_type and action_required; each project assignment requires project and priority; each tag assignment requires tag. Parent ticket IDs are set automatically and audit/display fields remain server-controlled. Each ticket and all submitted children share their write transaction; the flow retains per-ticket error handling and a batch can partly succeed. Use /tickets/comment to append a comment without replacing the collection."
+                            ],
                             "requestBody": {
                                 "required": true,
                                 "content": {
@@ -332,7 +434,7 @@
                                                 "x-object-alias": "axenox.DevMan.ticket",
                                                 "allOf": [
                                                     {
-                                                        "$ref": "#/components/schemas/ticket"
+                                                        "$ref": "#/components/schemas/ticket_details"
                                                     }
                                                 ],
                                                 "required": [
@@ -353,32 +455,66 @@
                             }
                         }
                     },
-                    "/list_resources": {
+                    "/tickets/comment": {
+                        "put": {
+                            "tags": [
+                                "Tickets"
+                            ],
+                            "summary": "Append a Markdown comment to a ticket by ID",
+                            "description": [
+                                "// Multiline text delimited by `\n`",
+                                "Append a comment using ticket ID and Markdown text, with optional comment type and required-action codes.",
+                                "",
+                                "Append one new comment to an existing ticket without replacing existing comments. Send a JSON object with ticket (ID from /tickets/list) and comment (Markdown text), using the shared ticket_comment schema. Do not send id: this route creates a new comment, not an update. The platform sets the author and timestamps. Optional comment_type and action_required default to 1 (Comment) and 1 (None) when omitted. Audit fields are read-only and ignored by the importer. Each successful request creates a new comment; retrying can create duplicates. Unlike this append route, the comments array on /tickets/create and /tickets/update is a collection replacement and requires comment_type and action_required per child."
+                            ],
+                            "requestBody": {
+                                "required": true,
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "type": "object",
+                                            "x-object-alias": "axenox.DevMan.ticket_comment",
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/ticket_comment"
+                                                }
+                                            ],
+                                            "required": [
+                                                "ticket",
+                                                "comment"
+                                            ],
+                                            "not": {
+                                                "required": [
+                                                    "id"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "responses": {
+                                "200": {
+                                    "description": "Comment was created successfully"
+                                },
+                                "400": {
+                                    "description": "Invalid comment data"
+                                }
+                            }
+                        }
+                    },
+                    "/resources/list": {
                         "get": {
                             "tags": [
                                 "Master data"
                             ],
-                            "description": "Search for resources (assignees)",
+                            "summary": "List resources: IDs, names and usernames",
+                            "description": "List resources (assignees) with IDs, names, usernames and linked user UIDs; optionally filter by user UID. Use the returned id in the ticket assigned_to field. Pagination defaults to limit 100 and offset 0; maximum limit is 1000.",
                             "parameters": [
                                 {
-                                    "name": "limit",
-                                    "in": "query",
-                                    "description": "Limit the maximum number of rows to be included in one response",
-                                    "required": false,
-                                    "schema": {
-                                        "type": "integer",
-                                        "example": 100
-                                    }
+                                    "$ref": "#/components/parameters/master_limit"
                                 },
                                 {
-                                    "name": "offset",
-                                    "in": "query",
-                                    "description": "Skip this number of rows when reading",
-                                    "required": false,
-                                    "schema": {
-                                        "type": "integer",
-                                        "example": 0
-                                    }
+                                    "$ref": "#/components/parameters/master_offset"
                                 },
                                 {
                                     "name": "user",
@@ -438,13 +574,277 @@
                                 }
                             }
                         }
+                    },
+                    "/ticket_types/list": {
+                        "get": {
+                            "tags": [
+                                "Master data"
+                            ],
+                            "summary": "List ticket types: IDs, names and descriptions",
+                            "description": [
+                                "// Multiline text delimited by `\n`",
+                                "List ticket types with IDs, names, descriptions, bug flags and incident flags to choose a ticket type.",
+                                "",
+                                "Read ticket types for the ticket type field, ordered by ID. Use limit and offset for pagination. Defaults to 100 types per response. Returns an empty array if no types are found."
+                            ],
+                            "parameters": [
+                                {
+                                    "$ref": "#/components/parameters/master_limit"
+                                },
+                                {
+                                    "$ref": "#/components/parameters/master_offset"
+                                }
+                            ],
+                            "responses": {
+                                "200": {
+                                    "description": "Ticket types",
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {
+                                                "type": "array",
+                                                "items": {
+                                                    "$ref": "#/components/schemas/ticket_type"
+                                                }
+                                            },
+                                            "examples": {
+                                                "defaultResponse": {
+                                                    "summary": "No ticket types found",
+                                                    "value": []
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "/sprints/list": {
+                        "get": {
+                            "tags": [
+                                "Master data"
+                            ],
+                            "summary": "List or search sprints: IDs, names, dates and closed flags",
+                            "description": [
+                                "// Multiline text delimited by `\n`",
+                                "List or search sprints with IDs, names, descriptions, start/end dates and closed flags.",
+                                "",
+                                "Find IDs for the ticket sprint field. Returns a plain JSON array ordered by ID, or []. Includes open and closed sprints; inspect closed_flag before selecting. Defaults to 100 rows. Use name to search sprint names. See the API introduction for pagination."
+                            ],
+                            "parameters": [
+                                {
+                                    "$ref": "#/components/parameters/master_limit"
+                                },
+                                {
+                                    "$ref": "#/components/parameters/master_offset"
+                                },
+                                {
+                                    "$ref": "#/components/parameters/master_name"
+                                }
+                            ],
+                            "responses": {
+                                "200": {
+                                    "description": "Sprints",
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {
+                                                "type": "array",
+                                                "items": {
+                                                    "$ref": "#/components/schemas/sprint"
+                                                }
+                                            },
+                                            "examples": {
+                                                "defaultResponse": {
+                                                    "summary": "No sprints found",
+                                                    "value": []
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "/releases/list": {
+                        "get": {
+                            "tags": [
+                                "Master data"
+                            ],
+                            "summary": "List or search releases: IDs, labels, states and dates",
+                            "description": [
+                                "// Multiline text delimited by `\n`",
+                                "List or search releases with IDs, names, display labels, states, planned dates and release dates.",
+                                "",
+                                "Find IDs for the ticket release field. Returns a plain JSON array ordered by ID, or []. Includes all release states. Defaults to 100 rows. Use name to search the display label including the client name. See the API introduction for pagination."
+                            ],
+                            "parameters": [
+                                {
+                                    "$ref": "#/components/parameters/master_limit"
+                                },
+                                {
+                                    "$ref": "#/components/parameters/master_offset"
+                                },
+                                {
+                                    "$ref": "#/components/parameters/master_name"
+                                }
+                            ],
+                            "responses": {
+                                "200": {
+                                    "description": "Releases",
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {
+                                                "type": "array",
+                                                "items": {
+                                                    "$ref": "#/components/schemas/release"
+                                                }
+                                            },
+                                            "examples": {
+                                                "defaultResponse": {
+                                                    "summary": "No releases found",
+                                                    "value": []
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "/milestones/list": {
+                        "get": {
+                            "tags": [
+                                "Master data"
+                            ],
+                            "summary": "List or search milestones: IDs, labels, dates and statuses",
+                            "description": [
+                                "// Multiline text delimited by `\n`",
+                                "List or search milestones with IDs, names, display labels, dates and status codes.",
+                                "",
+                                "Find IDs for the ticket milestone field. Returns a plain JSON array ordered by ID, or []. Includes all milestone statuses. Defaults to 100 rows. Use name to search the display label including the date. See the API introduction for pagination."
+                            ],
+                            "parameters": [
+                                {
+                                    "$ref": "#/components/parameters/master_limit"
+                                },
+                                {
+                                    "$ref": "#/components/parameters/master_offset"
+                                },
+                                {
+                                    "$ref": "#/components/parameters/master_name"
+                                }
+                            ],
+                            "responses": {
+                                "200": {
+                                    "description": "Milestones",
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {
+                                                "type": "array",
+                                                "items": {
+                                                    "$ref": "#/components/schemas/milestone"
+                                                }
+                                            },
+                                            "examples": {
+                                                "defaultResponse": {
+                                                    "summary": "No milestones found",
+                                                    "value": []
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "/projects/list": {
+                        "get": {
+                            "tags": [
+                                "Master data"
+                            ],
+                            "summary": "List or search projects: IDs, titles, states and active flags",
+                            "description": [
+                                "// Multiline text delimited by `\n`",
+                                "List or search projects with IDs, titles, display labels, states and active flags to choose ticket project assignments.",
+                                "",
+                                "List authorized projects as a plain JSON array ordered by ID, or []. Includes all project states; inspect state and active_flag before selecting. Use name for a case-insensitive substring search in the display label (ID and title). Pagination defaults to 100 rows and offset 0; maximum limit is 1000. Offset paging is not a snapshot. This route is read-only. Use its returned id in projects[].project on /tickets/create or /tickets/update to assign tickets to existing projects."
+                            ],
+                            "parameters": [
+                                {
+                                    "$ref": "#/components/parameters/master_limit"
+                                },
+                                {
+                                    "$ref": "#/components/parameters/master_offset"
+                                },
+                                {
+                                    "$ref": "#/components/parameters/master_name"
+                                }
+                            ],
+                            "responses": {
+                                "200": {
+                                    "description": "Projects",
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {
+                                                "type": "array",
+                                                "items": {
+                                                    "$ref": "#/components/schemas/project"
+                                                }
+                                            },
+                                            "examples": {
+                                                "defaultResponse": {
+                                                    "summary": "No projects found",
+                                                    "value": []
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 },
                 "components": {
+                    "parameters": {
+                        "master_limit": {
+                            "name": "limit",
+                            "in": "query",
+                            "required": false,
+                            "description": "Maximum rows; defaults to 100 when omitted.",
+                            "schema": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000,
+                                "default": 100,
+                                "example": 100
+                            }
+                        },
+                        "master_offset": {
+                            "name": "offset",
+                            "in": "query",
+                            "required": false,
+                            "description": "Rows to skip; omission starts at zero.",
+                            "schema": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "default": 0,
+                                "example": 0
+                            }
+                        },
+                        "master_name": {
+                            "name": "name",
+                            "in": "query",
+                            "required": false,
+                            "description": "Case-insensitive substring search in the display label; omission returns all authorized records.",
+                            "schema": {
+                                "type": "string"
+                            }
+                        }
+                    },
                     "schemas": {
                         "ticket": {
                             "type": "object",
                             "x-object-alias": "axenox.DevMan.ticket",
+                            "description": "Shared flat ticket fields for /tickets/list. ticket_details extends this schema with optional writable comments, projects and tags and is shared by create, update and details; scalar definitions are not duplicated.",
                             "properties": {
                                 "id": {
                                     "type": "integer",
@@ -469,7 +869,7 @@
                                 },
                                 "type": {
                                     "type": "integer",
-                                    "description": "Id of ticket type",
+                                    "description": "Ticket type ID. Find IDs with GET /ticket_types/list and use the returned id.",
                                     "example": 2,
                                     "nullable": true,
                                     "x-attribute-alias": "type"
@@ -514,7 +914,7 @@
                                 "assigned_to": {
                                     "type": "integer",
                                     "nullable": true,
-                                    "description": "Relation to the resource, the ticket is currently assigned to.",
+                                    "description": "Assignee resource ID. Find IDs with GET /resources/list and use the returned id.",
                                     "example": 105,
                                     "x-foreign-key": "assigned_to",
                                     "x-attribute-alias": "assigned_to"
@@ -542,16 +942,6 @@
                                     "example": 1,
                                     "x-attribute-alias": "value"
                                 },
-                                "comments": {
-                                    "type": "array",
-                                    "nullable": true,
-                                    "description": "Comments for this ticket",
-                                    "x-relation-alias": "ticket_comment",
-                                    "readOnly": true,
-                                    "items": {
-                                        "$ref": "#/components/schemas/ticket_comment"
-                                    }
-                                },
                                 "project_title_list": {
                                     "type": "string",
                                     "nullable": true,
@@ -569,6 +959,7 @@
                                 "parent_ticket": {
                                     "type": "integer",
                                     "nullable": true,
+                                    "description": "Parent ticket ID. Find IDs with GET /tickets/list, using contents to search titles and descriptions, and use the returned ticket id.",
                                     "example": 1024,
                                     "x-foreign-key": "parent_ticket_id",
                                     "x-attribute-alias": "parent_ticket"
@@ -642,7 +1033,7 @@
                                 },
                                 "sprint": {
                                     "type": "integer",
-                                    "description": "Id of the sprint this ticket is assigned to",
+                                    "description": "Sprint ID. Find IDs with GET /sprints/list and use the returned id.",
                                     "nullable": true,
                                     "example": 54,
                                     "x-attribute-alias": "sprint"
@@ -672,10 +1063,10 @@
                                 },
                                 "release": {
                                     "type": "integer",
-                                    "description": "Id of the release this ticket is assigned to",
+                                    "description": "Release ID. Find IDs with GET /releases/list and use the returned id, not name or label.",
                                     "nullable": true,
                                     "example": 25,
-                                    "x-attribute-alias": "release__LABEL"
+                                    "x-attribute-alias": "release"
                                 },
                                 "release_label": {
                                     "type": "string",
@@ -700,7 +1091,7 @@
                                 },
                                 "milestone": {
                                     "type": "integer",
-                                    "description": "Id of the milestone this ticket is assigned to",
+                                    "description": "Milestone ID. Find IDs with GET /milestones/list and use the returned id.",
                                     "nullable": true,
                                     "example": 21,
                                     "x-attribute-alias": "milestone"
@@ -740,31 +1131,155 @@
                                     "readOnly": true,
                                     "example": "0x11f08ce4baed19b88ce4005056be9857",
                                     "x-attribute-alias": "modified_by_user"
+                                },
+                                "due_on": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "description": "Soonest required date from the milestone or sprint.",
+                                    "x-attribute-alias": "due_on"
+                                },
+                                "time_booking_text": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "time_booking_text"
+                                },
+                                "test_case": {
+                                    "type": "integer",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "description": "Related test case ID.",
+                                    "x-attribute-alias": "test_case"
                                 }
-                            },
-                            "additionalProperties": false
+                            }
                         },
-                        "ticket_comment": {
+                        "ticket_details": {
                             "type": "object",
-                            "x-object-alias": "axenox.DevMan.ticket_comment",
+                            "x-object-alias": "axenox.DevMan.ticket",
+                            "description": "Shared detailed ticket contract for GET /tickets/details, PUT /tickets/create and POST /tickets/update. Extends the flat ticket fields through allOf. comments, projects and tags are optional on import. Each supplied array replaces its complete collection; omitted arrays are unchanged on update; [] clears; null is invalid. The response includes all three arrays.",
+                            "allOf": [
+                                {
+                                    "$ref": "#/components/schemas/ticket"
+                                }
+                            ],
+                            "properties": {
+                                "comments": {
+                                    "type": "array",
+                                    "x-relation-alias": "ticket_comment",
+                                    "description": "Complete comments collection. Optional on import: omission leaves comments unchanged on update; an array replaces all comments; [] deletes all comments; null is invalid. Use a child id to retain/update an existing comment of this ticket; omit id for a new comment. Require comment, comment_type and action_required on every supplied child. Parent ticket is set automatically. Authors and timestamps are server-controlled. Use /tickets/comment for append-only comments.",
+                                    "items": {
+                                        "type": "object",
+                                        "x-object-alias": "axenox.DevMan.ticket_comment",
+                                        "allOf": [
+                                            {
+                                                "$ref": "#/components/schemas/ticket_comment"
+                                            }
+                                        ],
+                                        "required": [
+                                            "comment",
+                                            "comment_type",
+                                            "action_required"
+                                        ]
+                                    }
+                                },
+                                "projects": {
+                                    "type": "array",
+                                    "x-relation-alias": "project_tickets",
+                                    "description": "Complete project assignment collection. Omission leaves it unchanged on update; an array replaces all assignments; [] clears; null is invalid. Require project and priority per child. Use assignment id from /tickets/details to retain/update an existing assignment of this ticket; omit id for a new one. Parent ticket is set automatically. Project labels and audit fields are read-only. Do not repeat a project. Returned by /tickets/details, including authorized inactive project assignments; [] if none.",
+                                    "items": {
+                                        "$ref": "#/components/schemas/project_tickets"
+                                    }
+                                },
+                                "tags": {
+                                    "type": "array",
+                                    "x-relation-alias": "ticket_tags",
+                                    "description": "Complete tag assignment collection. Omission leaves it unchanged on update; an array replaces all assignments; [] clears; null is invalid. Require tag per child, using an existing tag ID. Use assignment id from /tickets/details to retain/update an existing assignment of this ticket; omit id for a new one. Parent ticket is set automatically; name and audit fields are read-only. Do not repeat a tag. [] if none.",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ticket_tags"
+                                    }
+                                }
+                            }
+                        },
+                        "project_tickets": {
+                            "type": "object",
+                            "x-object-alias": "axenox.DevMan.project_tickets",
+                            "additionalProperties": false,
+                            "required": [
+                                "project",
+                                "priority"
+                            ],
                             "properties": {
                                 "id": {
                                     "type": "integer",
                                     "nullable": true,
-                                    "readOnly": true,
-                                    "example": "16",
+                                    "description": "Project-ticket assignment ID, not the project ID. On update, supply an existing assignment id of this ticket to retain/update that row. Omit for new assignments and on ticket create.",
                                     "x-attribute-alias": "id"
+                                },
+                                "ticket": {
+                                    "type": "integer",
+                                    "readOnly": true,
+                                    "description": "Parent ticket ID. Set automatically from the enclosing ticket on import; do not supply it.",
+                                    "x-attribute-alias": "ticket"
+                                },
+                                "project": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Existing project ID from /projects/list.",
+                                    "x-attribute-alias": "project"
+                                },
+                                "title": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "project__title"
+                                },
+                                "label": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "project__LABEL"
+                                },
+                                "state": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "description": "Project state code; see /projects/list.",
+                                    "x-attribute-alias": "project__state"
+                                },
+                                "active_flag": {
+                                    "type": "boolean",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "project__active_flag"
+                                },
+                                "priority": {
+                                    "type": "number",
+                                    "description": "Required priority of this ticket in this project.",
+                                    "x-attribute-alias": "priority"
+                                },
+                                "position": {
+                                    "type": "integer",
+                                    "nullable": true,
+                                    "x-attribute-alias": "position"
+                                },
+                                "comment": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "description": "Comment on the project-ticket assignment.",
+                                    "x-attribute-alias": "comment"
                                 },
                                 "created_on": {
                                     "type": "string",
-                                    "format": "date",
+                                    "format": "datetime",
                                     "nullable": true,
                                     "readOnly": true,
                                     "x-attribute-alias": "created_on"
                                 },
                                 "modified_on": {
                                     "type": "string",
-                                    "format": "date",
+                                    "format": "datetime",
                                     "nullable": true,
                                     "readOnly": true,
                                     "x-attribute-alias": "modified_on"
@@ -773,7 +1288,105 @@
                                     "type": "string",
                                     "nullable": true,
                                     "readOnly": true,
-                                    "example": "Max Mustermann",
+                                    "x-attribute-alias": "created_by_user"
+                                },
+                                "modified_by_user": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "modified_by_user"
+                                }
+                            }
+                        },
+                        "ticket_tags": {
+                            "type": "object",
+                            "x-object-alias": "axenox.DevMan.ticket_tags",
+                            "additionalProperties": false,
+                            "required": [
+                                "tag"
+                            ],
+                            "properties": {
+                                "id": {
+                                    "type": "integer",
+                                    "nullable": true,
+                                    "description": "Ticket-tag assignment ID, not the tag ID. On update, supply an existing assignment id of this ticket to retain/update it. Omit for new assignments and on ticket create.",
+                                    "x-attribute-alias": "id"
+                                },
+                                "ticket": {
+                                    "type": "integer",
+                                    "readOnly": true,
+                                    "description": "Parent ticket set automatically from the enclosing ticket; do not supply it.",
+                                    "x-attribute-alias": "ticket"
+                                },
+                                "tag": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Existing tag ID, not the tag name or assignment ID. Use tags[].tag returned by /tickets/details, or an existing tag ID known from the app. Also usable in the /tickets/list tag filter.",
+                                    "x-attribute-alias": "tag"
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "tag__name"
+                                },
+                                "created_on": {
+                                    "type": "string",
+                                    "format": "datetime",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "created_on"
+                                },
+                                "modified_on": {
+                                    "type": "string",
+                                    "format": "datetime",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "modified_on"
+                                },
+                                "created_by_user": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "created_by_user"
+                                },
+                                "modified_by_user": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "modified_by_user"
+                                }
+                            }
+                        },
+                        "ticket_comment": {
+                            "type": "object",
+                            "x-object-alias": "axenox.DevMan.ticket_comment",
+                            "properties": {
+                                "id": {
+                                    "type": "integer",
+                                    "nullable": true,
+                                    "description": "Comment ID. In a comments replacement on /tickets/update, supply an existing comment id of this ticket to retain/update it. Omit for new comments and on ticket create. /tickets/comment forbids id because it is append-only.",
+                                    "example": 16,
+                                    "x-attribute-alias": "id"
+                                },
+                                "created_on": {
+                                    "type": "string",
+                                    "format": "datetime",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "created_on"
+                                },
+                                "modified_on": {
+                                    "type": "string",
+                                    "format": "datetime",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "modified_on"
+                                },
+                                "created_by_user": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
                                     "x-foreign-key": "created_by_user_oid",
                                     "x-attribute-alias": "created_by_user"
                                 },
@@ -781,14 +1394,13 @@
                                     "type": "string",
                                     "nullable": true,
                                     "readOnly": true,
-                                    "example": "Max Mustermann",
                                     "x-foreign-key": "modified_by_user_oid",
                                     "x-attribute-alias": "modified_by_user"
                                 },
                                 "ticket": {
                                     "type": "integer",
                                     "example": 1033,
-                                    "description": "Id of the ticket this comment belongs to",
+                                    "description": "Parent ticket ID. Required for the standalone /tickets/comment route. Omit inside ticket comments arrays: Core sets it from the enclosing ticket.",
                                     "x-foreign-key": "ticket_id",
                                     "x-attribute-alias": "ticket"
                                 },
@@ -797,11 +1409,20 @@
                                     "description": "The description of the comment or reply.",
                                     "example": "Markdown **bold** and `code`",
                                     "x-attribute-alias": "comment"
+                                },
+                                "comment_type": {
+                                    "type": "integer",
+                                    "description": "Comment type code. Required in nested comments on ticket create/update; optional on /tickets/comment, where omission defaults to 1 (Comment).",
+                                    "x-attribute-alias": "comment_type"
+                                },
+                                "action_required": {
+                                    "type": "integer",
+                                    "description": "Required action code. Required in nested comments on ticket create/update; optional on /tickets/comment, where omission defaults to 1 (None).",
+                                    "x-attribute-alias": "action_required"
                                 }
                             },
                             "additionalProperties": false,
                             "required": [
-                                "ticket",
                                 "comment"
                             ]
                         },
@@ -843,6 +1464,13 @@
                             "x-object-alias": "axenox.DevMan.ticket_type",
                             "additionalProperties": false,
                             "properties": {
+                                "id": {
+                                    "type": "integer",
+                                    "readOnly": true,
+                                    "description": "Ticket type ID. Use this value in the ticket type field.",
+                                    "example": 2,
+                                    "x-attribute-alias": "id"
+                                },
                                 "name": {
                                     "type": "string",
                                     "example": "Vulnerability",
@@ -857,13 +1485,13 @@
                                 "bug_flag": {
                                     "type": "boolean",
                                     "nullable": true,
-                                    "example": "1",
+                                    "example": true,
                                     "x-attribute-alias": "bug_flag"
                                 },
                                 "incident_flag": {
                                     "type": "boolean",
                                     "nullable": true,
-                                    "example": "1",
+                                    "example": false,
                                     "x-attribute-alias": "incident_flag"
                                 }
                             },
@@ -873,6 +1501,191 @@
                                 "bug_flag",
                                 "incident_flag"
                             ]
+                        },
+                        "sprint": {
+                            "type": "object",
+                            "x-object-alias": "axenox.DevMan.sprint",
+                            "additionalProperties": false,
+                            "properties": {
+                                "id": {
+                                    "type": "integer",
+                                    "readOnly": true,
+                                    "description": "Use this ID in the ticket sprint field.",
+                                    "example": 54,
+                                    "x-attribute-alias": "id"
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "readOnly": true,
+                                    "x-attribute-alias": "name"
+                                },
+                                "description": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "description"
+                                },
+                                "start_on": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "readOnly": true,
+                                    "x-attribute-alias": "start_on",
+                                    "example": "2026-01-01"
+                                },
+                                "end_on": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "readOnly": true,
+                                    "x-attribute-alias": "end_on",
+                                    "example": "2026-01-14"
+                                },
+                                "closed_flag": {
+                                    "type": "boolean",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "closed_flag",
+                                    "example": false
+                                }
+                            }
+                        },
+                        "release": {
+                            "type": "object",
+                            "x-object-alias": "axenox.DevMan.release",
+                            "additionalProperties": false,
+                            "properties": {
+                                "id": {
+                                    "type": "integer",
+                                    "readOnly": true,
+                                    "description": "Use this ID in the ticket release field.",
+                                    "x-attribute-alias": "id",
+                                    "example": 25
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "readOnly": true,
+                                    "x-attribute-alias": "name",
+                                    "example": "1.0"
+                                },
+                                "label": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "description": "Display label including the client name.",
+                                    "x-attribute-alias": "LABEL"
+                                },
+                                "state": {
+                                    "type": "integer",
+                                    "readOnly": true,
+                                    "x-attribute-alias": "state",
+                                    "example": 20
+                                },
+                                "date_planned": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "date_planned",
+                                    "example": "2026-02-01"
+                                },
+                                "date_released": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "date_released",
+                                    "example": "2026-02-02"
+                                }
+                            }
+                        },
+                        "milestone": {
+                            "type": "object",
+                            "x-object-alias": "axenox.DevMan.milestone",
+                            "additionalProperties": false,
+                            "properties": {
+                                "id": {
+                                    "type": "integer",
+                                    "readOnly": true,
+                                    "description": "Use this ID in the ticket milestone field.",
+                                    "x-attribute-alias": "id",
+                                    "example": 21
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "readOnly": true,
+                                    "x-attribute-alias": "name"
+                                },
+                                "label": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "description": "Display label including the milestone date.",
+                                    "x-attribute-alias": "LABEL",
+                                    "example": "01.02.2026 - Example launch"
+                                },
+                                "date": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "readOnly": true,
+                                    "x-attribute-alias": "date",
+                                    "example": "2026-02-01"
+                                },
+                                "status": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "description": "Milestone status code. Null means no status is set.",
+                                    "x-attribute-alias": "status",
+                                    "example": "10"
+                                }
+                            }
+                        },
+                        "project": {
+                            "type": "object",
+                            "x-object-alias": "axenox.DevMan.project",
+                            "additionalProperties": false,
+                            "properties": {
+                                "id": {
+                                    "type": "integer",
+                                    "readOnly": true,
+                                    "description": "Project ID.",
+                                    "x-attribute-alias": "id"
+                                },
+                                "title": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "x-attribute-alias": "title"
+                                },
+                                "label": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "description": "Display label containing the project ID and title.",
+                                    "x-attribute-alias": "LABEL"
+                                },
+                                "state": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "enum": [
+                                        "10",
+                                        "40",
+                                        "50",
+                                        "90",
+                                        "99",
+                                        null
+                                    ],
+                                    "description": "Project state code returned as a string: 10 Planned, 40 Shelved, 50 In Progress, 90 Canceled, 99 Finished. Null means no state is set.",
+                                    "x-attribute-alias": "state"
+                                },
+                                "active_flag": {
+                                    "type": "boolean",
+                                    "nullable": true,
+                                    "readOnly": true,
+                                    "description": "False for shelved, canceled and finished projects; true otherwise.",
+                                    "x-attribute-alias": "active_flag"
+                                }
+                            }
                         }
                     }
                 }
@@ -892,7 +1705,7 @@
             "local_url": "tickets",
             "flow_direction": "OUT",
             "version": "3.0",
-            "enabled": 0
+            "enabled": 1
         }
     ],
     "totals_rows": [],

@@ -79,9 +79,9 @@
         {
             "_EXPORT_SUMMARY": "Resources > JSON",
             "CREATED_ON": "2026-06-18 15:27:57",
-            "MODIFIED_ON": "2026-06-18 15:29:38",
+            "MODIFIED_ON": "2026-12-08 08:03:16",
             "CREATED_BY_USER": "0x11efb880cda68010b880005056be9fa0",
-            "MODIFIED_BY_USER": "0x11efb880cda68010b880005056be9fa0",
+            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
             "UID": "0x11f1bd8a84dfa3dabd8a002248e6305d",
             "to_object": "0x11eeae4695964d78ae46025041000001",
             "stop_flow_on_error": 1,
@@ -94,13 +94,15 @@
                 "row_offset": "[#~parameter:offset#]",
                 "base_data_sheet": {
                     "object_alias": "axenox.DevMan.resource",
+                    "rows_limit": 100,
                     "filters": {
                         "operator": "AND",
                         "conditions": [
                             {
                                 "expression": "user",
                                 "comparator": "==",
-                                "value": "[#~parameter:user#]"
+                                "value": "[#~parameter:user#]",
+                                "ignore_empty_values": true
                             }
                         ]
                     }

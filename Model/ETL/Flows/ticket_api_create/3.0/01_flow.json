@@ -60,7 +60,7 @@
             "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
             "UID": "0x11f1a92b33371d56a92b025041000001",
             "app": "0x38000000000000000000000000000000",
-            "alias": "",
+            "alias": "ticket_api_create",
             "scheduler": null,
             "description": "Create DevMan tickets from the Ticket API /create JSON request.",
             "name": "Ticket API: create",

@@ -77,9 +77,9 @@
     ],
     "rows": [
         {
-            "_EXPORT_SUMMARY": "Ticket API [2.1]",
+            "_EXPORT_SUMMARY": "Ticket API [2.0]",
             "CREATED_ON": "2026-06-25 09:00:13",
-            "MODIFIED_ON": "2026-12-02 17:05:12",
+            "MODIFIED_ON": "2026-12-17 17:25:20",
             "CREATED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
             "MODIFIED_BY_USER": "0x11eea89602c1c3dca896005056be9fa0",
             "UID": "0x11f1889c83776b96889c002248e6305d",
@@ -749,7 +749,7 @@
             },
             "local_url": "tickets",
             "flow_direction": "OUT",
-            "version": "2.1",
+            "version": "2.0",
             "enabled": 1
         }
     ],
